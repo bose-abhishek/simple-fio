@@ -32,6 +32,11 @@ if [[ $(oc get pods | grep fio-storage | awk '{print $1}') != "fio-storage" ]];
         then
         oc apply -f fio-storage.yaml
 fi
+#=================================================================================
+# fio-storage anchors the shared RWO fio-data-pvc on its node; wait for it to be
+# scheduled/Ready so the podAffinity on the other consumers can co-locate with it.
+#---------------------------------------------------------------------------------
+oc wait pod/fio-storage --for=condition=Ready --timeout=5m
 if [[ $(oc get pods | grep fio-visualizer | awk '{print $1}') != "fio-visualizer" ]];
         then
         oc apply -f fio-visualizer.yaml

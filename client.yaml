@@ -6,6 +6,16 @@ metadata:
   labels:
     app: fio-client
 spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+          - key: app
+            operator: In
+            values:
+            - fio-storage
+        topologyKey: kubernetes.io/hostname
   containers:
     - image: quay.io/abose/fio:latest
       securityContext:
