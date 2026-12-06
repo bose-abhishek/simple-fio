@@ -69,7 +69,7 @@ elif [ $platform == "hcp" ]; then
 	do
 		oc config use $consumer
 		prepare_test
-	done < "$consumer_file"
+	done
 else
 	echo "ERROR: Unknown platform '$platform'. Expected 'bm' or 'hcp'" >&2
 	exit 1

@@ -21,6 +21,7 @@ export storage=${storage}
 
 pfile=prefill.fio
 job_info=job_info.txt
+server_ip=server_ip.txt
 
 setup () {
 	/bin/bash preflight_check.sh
@@ -28,7 +29,6 @@ setup () {
 	/bin/bash delete.sh --test
 
 	namespace=${namespace}
-	server_ip=server_ip.txt
 	> $server_ip
 	
 	if [[ "$unit" == "vm" ]]; then
@@ -144,7 +144,6 @@ elif [ $platform == "hcp" ]; then
 
 fi
 rm -f ${server_ip} ${pfile} ${job_info}
-rm -f ${pfile}
 #---------------
 # End of script
 #---------------

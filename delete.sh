@@ -68,7 +68,7 @@ delete_test_main () {
 if [ $platform == "bm" ]; then
         delete_test
 elif [ $platform == "hcp" ]; then
-        for consumer in $(cat consumers.lst)
+        for consumer in $(cat hcp_consumers.lst)
         do
                 oc config use $consumer
                 delete_test
@@ -87,7 +87,7 @@ fi
 if [ $platform == "bm" ]; then
         delete_setup
 elif [ $platform == "hcp" ]; then
-        for consumer in $(cat consumers.lst)
+        for consumer in $(cat hcp_consumers.lst)
         do
                 oc config use $consumer
                 delete_setup

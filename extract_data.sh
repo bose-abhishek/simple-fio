@@ -60,7 +60,7 @@ if [ $platform == "bm" ]; then
 	rm -f consumer start_time end_time server workload bs job_detail iops clat output.log
 elif [ $platform == "hcp" ]; then
 	echo "consumers|start_time|end_time|fio-Server|workload|bs|numjobs|iodepth"
-	for consumer in $(cat consumers.lst)
+	for consumer in $(cat hcp_consumers.lst)
 	do
 		oc config use $consumer > /dev/null
 		extract_data
