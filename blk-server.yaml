@@ -9,7 +9,6 @@ spec:
   containers:
     - image: quay.io/abose/fio:latest
       name: fio-server
-      namespace: simple-fio
       resources:
         requests:
           memory: "2Gi"

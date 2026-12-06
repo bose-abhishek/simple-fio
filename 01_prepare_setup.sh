@@ -42,7 +42,7 @@ setup () {
 
 		#for ((i=0;i<$server;i++));
 		#do
-			serverIP=$(oc get svc -l app=simple-fio -ojsonpath='{.items[?(@.metadata.name!="fio-pod-service")].spec.clusterIP}')
+			serverIP=$(oc get svc -l app=simple-fio -ojsonpath='{.items[*].spec.clusterIP}')
 			echo "$serverIP" >> "$server_ip"
 		#done
 

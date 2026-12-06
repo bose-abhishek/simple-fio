@@ -8,23 +8,13 @@ delete_test () {
 
         oc project ${namespace} > /dev/null 2>&1
 
-        if [[ $(oc get pods | grep fio-client | awk '{print $1}') == "fio-client" ]];
-                then
-                oc delete pod fio-client
-        fi
+        oc delete pod fio-client --ignore-not-found=true
 
-        if [[ $(oc get pods | grep fio-prefill | awk '{print $1}') == "fio-prefill" ]];
-                then
-                oc delete pod fio-prefill
-        fi
+        oc delete pod fio-prefill --ignore-not-found=true
 
 	if oc get cm 2> /dev/null | grep -q prefill; then
 		for cm in $(oc get cm -oname | grep prefill); do oc delete $cm; done
 	fi
-
-        if oc get svc 2>/dev/null | grep -q fio-pod-service; then
-                for svc in $(oc get svc -oname | grep fio-pod-service); do oc delete $svc; done
-        fi
 }
 
 delete_setup () {
@@ -39,22 +29,12 @@ delete_setup () {
                 for pod in $(oc get pods -oname | grep fio-server); do oc delete $pod; done
         fi
         
-        if [[ $(oc get pods | grep fio-client | awk '{print $1}') == "fio-client" ]];
-                then
-                oc delete pod fio-client
-        fi
+        oc delete pod fio-client --ignore-not-found=true
         
-        if [[ $(oc get pods | grep fio-prefill | awk '{print $1}') == "fio-prefill" ]];
-                then
-                oc delete pod fio-prefill
-        fi
+        oc delete pod fio-prefill --ignore-not-found=true
         
         if oc get pvc -oname 2>/dev/null | grep -q fio-pv-claim; then
                 for pvc in $(oc get pvc -oname | grep fio-pv-claim); do oc delete $pvc; done
-        fi
-
-        if oc get svc 2>/dev/null | grep -q fio-pod-service; then
-                for svc in $(oc get svc -oname | grep fio-pod-service); do oc delete $svc; done
         fi
 }
 
@@ -113,8 +93,12 @@ Usage:
 EOF
 }
 
-while [ $# -ge 0 ]; do
-    case $1 in
+if [ $# -eq 0 ]; then
+    usage
+    exit 1
+fi
+
+case $1 in
         -h|--help)
             usage
             exit 0
@@ -137,5 +121,4 @@ while [ $# -ge 0 ]; do
             exit 1
             ;;
     esac
-done
 
