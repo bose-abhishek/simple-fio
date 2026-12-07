@@ -9,12 +9,12 @@ In this version we support testing of pods on native ODF and also ODF on HCP clu
 1. git clone https://github.com/bose-abhishek/simple-fio.git
 2. cd simple-fio/
 3. Edit config file and set the appropriate parameters required. Described in detail in the next section.
-4. Add consumers in the consumers.lst if using HCP.
+4. Add consumers in the hcp_consumers.lst if using HCP.
 5. Execute the setup prepare script `sh 01_prepare_setup.sh`
 6. Once the setup is complete, execute `sh 02_run_tests.sh`. To run additional tests, you may change the fio parameters in the config file and re-execute `sh 02_run_tests.sh`.
 
    **Note**: numjobs & size cannot be changed in this step. To change these parameters you may need to execute the delete script and re-run `sh 01_prepare_setup.sh`
-7. Once the test is over, execute the delete script (`sh delete_simple_fio.sh --test`) to delete the test config.
+7. Once the test is over, execute the delete script (`sh delete.sh --test`) to delete the test config.
 8. To delete the setup (fio server / VMs and client pods) but retain the fio data use the delete script with `setup` option. 
 9. To delete the project, execute the delete script with `project` option. This will delete the namespace, fio storage along with all the stored data. 
 

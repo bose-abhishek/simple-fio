@@ -41,15 +41,11 @@ prepare_test () {
 	# Validate required files exist before creating configmaps
 	[[ -f "$job_info" ]] || { echo "ERROR: $job_info not found" >&2; exit 1; }
 	[[ -f "job.fio" ]] || { echo "ERROR: job.fio not found" >&2; exit 1; }
-	[[ -f "fio-svc.yaml" ]] || { echo "ERROR: fio-svc.yaml not found" >&2; exit 1; }
 
 	echo "Creating configmaps"
 	oc create configmap fio-job-info --from-file="$job_info"
 	oc create configmap fio-test-job --from-file=job.fio
 
-	echo "Creating FIO service"
-	oc create -f fio-svc.yaml
-	
 	#=======================================
 	# OSD Cache drop and kernel cache drop
 	#----------------------------------------
@@ -69,7 +65,7 @@ elif [ $platform == "hcp" ]; then
 	do
 		oc config use $consumer
 		prepare_test
-	done < "$consumer_file"
+	done
 else
 	echo "ERROR: Unknown platform '$platform'. Expected 'bm' or 'hcp'" >&2
 	exit 1

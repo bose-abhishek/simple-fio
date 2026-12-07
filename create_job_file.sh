@@ -57,21 +57,12 @@ grep "^runtime" config.file >> ${file}
 grep "^iodepth" config.file >> ${file}
 grep "^rate_iops" config.file >> ${file}
 
-#job=${workload}	
-job=`grep "^rw=" config.file | head -n1 | awk -F "=" '{print $2}'`
-		
-# Additional FIO parameters based on job/workload
-# For write workload, the parameters have been imported from Benchmark Operator
-# For random workloads, the parameters have been imported from ODF QE CI job file
-#--------------------------------------------------------------------------------
-if [[ $job == "write" ]]; then
-	echo "fsync_on_close=1" >> ${file}
-      	echo "create_on_open=1" >> ${file}
-elif [[ $job =~ ^[rand*] ]]; then
- 	echo "randrepeat=0" >> ${file}
-       	echo "allrandrepeat=0" >> ${file}
-fi
+# Workload-specific fio options: 
+# write: fsync_on_close/create_on_open (from Benchmark Operator)
+# random: randrepeat/allrandrepeat (from ODF QE CI job file)
+# are applied per-workload at runtime by the client/prefill pods.
 #-------------------------------------------------------------------------------
+
 grep "^log_avg_msec" config.file >> ${file}
 echo -e "write_iops_log=iops" >> ${file}
 echo -e "write_lat_log=latency" >> ${file}

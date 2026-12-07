@@ -7,6 +7,10 @@ platform=`grep "^platform" config.file | awk -F "=" '{print $2}'`
 extract_data () {
 	oc -n ${namespace} logs -f fio-client > $file
 
+	# Start from a clean slate so a prior interrupted run does not leave stale,
+	# appended rows that corrupt this run's output.
+	for rf in start_time end_time workload server bs job_detail iops clat consumer; do : > "$rf"; done
+
 	iter=1
 	rw=`grep "^rw" config.file | head -n1 | awk -F "=" '{print $2}'`
 	sample=`grep Sample $file | awk -F "Sample=" '{print $2}' | awk -F ";" '{print $1}' | sort -n | uniq | tail -n1`
@@ -39,7 +43,8 @@ extract_data () {
                 echo ""
         fi
 	done > iops
-	sed -i ' s/.$//' iops
+	# Strip the trailing '|' each row ends with (portable; avoids GNU-only sed -i)
+	sed 's/|$//' iops > iops.tmp && mv iops.tmp iops
 
 	count=0
 	for i in `grep "clat" $file | awk -F "avg=" '{print $2}' | awk -F "," '{print $1}'`;
@@ -50,6 +55,7 @@ extract_data () {
                 echo ""
         fi
 	done > clat
+	sed 's/|$//' clat > clat.tmp && mv clat.tmp clat
 
 }
 
@@ -60,7 +66,7 @@ if [ $platform == "bm" ]; then
 	rm -f consumer start_time end_time server workload bs job_detail iops clat output.log
 elif [ $platform == "hcp" ]; then
 	echo "consumers|start_time|end_time|fio-Server|workload|bs|numjobs|iodepth"
-	for consumer in $(cat consumers.lst)
+	for consumer in $(cat hcp_consumers.lst)
 	do
 		oc config use $consumer > /dev/null
 		extract_data

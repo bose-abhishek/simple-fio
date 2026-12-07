@@ -21,6 +21,7 @@ export storage=${storage}
 
 pfile=prefill.fio
 job_info=job_info.txt
+server_ip=server_ip.txt
 
 setup () {
 	/bin/bash preflight_check.sh
@@ -28,7 +29,6 @@ setup () {
 	/bin/bash delete.sh --test
 
 	namespace=${namespace}
-	server_ip=server_ip.txt
 	> $server_ip
 	
 	if [[ "$unit" == "vm" ]]; then
@@ -42,7 +42,7 @@ setup () {
 
 		#for ((i=0;i<$server;i++));
 		#do
-			serverIP=$(oc get svc -l app=simple-fio -ojsonpath='{.items[?(@.metadata.name!="fio-pod-service")].spec.clusterIP}')
+			serverIP=$(oc get svc -l app=simple-fio -ojsonpath='{.items[*].spec.clusterIP}')
 			echo "$serverIP" >> "$server_ip"
 		#done
 
@@ -144,7 +144,6 @@ elif [ $platform == "hcp" ]; then
 
 fi
 rm -f ${server_ip} ${pfile} ${job_info}
-rm -f ${pfile}
 #---------------
 # End of script
 #---------------

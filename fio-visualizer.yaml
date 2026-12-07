@@ -7,6 +7,16 @@ metadata:
   labels:
     app: fio-visualizer
 spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+          - key: app
+            operator: In
+            values:
+            - fio-storage
+        topologyKey: kubernetes.io/hostname
   volumes:
     - name: storage-fio
       persistentVolumeClaim:
