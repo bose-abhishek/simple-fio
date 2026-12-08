@@ -1,8 +1,11 @@
 #!/bin/bash
 
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 namespace=simple-fio
-platform=`grep "^platform" config.file | awk -F "=" '{print $2}'`
-unit=`grep "^unit" config.file | awk -F "=" '{print $2}'`
+platform=$(get_config platform)
+unit=$(get_config unit)
 
 delete_test () {
 

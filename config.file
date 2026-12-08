@@ -51,7 +51,7 @@ log_avg_msec=5000
 ## More supported fio parameters:
 # For Mixed read/write IOPS
 #rw=randrw
-#rwmixread=70
+rwmixread=70
 # --------------
 # For Fixed IOPS
 #rate_iops=1000

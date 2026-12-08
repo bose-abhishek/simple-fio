@@ -6,12 +6,15 @@ command -v oc >/dev/null 2>&1 || { echo "ERROR: oc command not found" >&2; exit 
 [[ -f "config.file" ]] || { echo "ERROR: config.file not found" >&2; exit 1; }
 [[ -f "create_job_file.sh" ]] || { echo "ERROR: create_job_file.sh not found" >&2; exit 1; }
 
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 echo "Creating FIO job file..."
 /bin/bash create_job_file.sh
 
 job_info="job_info.txt"
 #at_time=$(date +%H:%M -d '5 mins')
-platform=$(grep "^platform" config.file | awk -F "=" '{print $2}')
+platform=$(get_config platform)
 
 prepare_test () {
 	echo "Preparing test environment"

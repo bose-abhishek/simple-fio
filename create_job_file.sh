@@ -1,19 +1,26 @@
 #=========================================================
 # Creating the fio job file from config
 #---------------------------------------------------------
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+# Mixed workloads (rw=randrw | rw,readwrite) require rwmixread to be set; fail early if not.
+require_rwmixread_for_mixed_workload || exit 1
+
 pfile=prefill.fio
-prefill=`grep "^prefill" config.file | awk -F "=" '{print $2}'`
+prefill=$(get_config prefill)
 iter=1
 
 bs_range=()
 wl_range=()
 
-for wl in $(grep ^rw config.file | awk -F "=" '{print $2}');
+# Multiple workloads / block sizes may be separated by spaces.
+for wl in $(get_config rw);
 do
         wl_range+=($wl)
 done
 
-for bs in $(grep ^bs config.file | awk -F "=" '{print $2}');
+for bs in $(get_config bs);
 do
         bs_range+=($bs)
 done
@@ -25,8 +32,8 @@ grep "^direct" config.file >> ${file}
 grep "^numjobs" config.file >> ${file}
 grep "^size" config.file >> ${file}
 
-unit=`grep "^unit" config.file | awk -F "=" '{print $2}'`
-volume_mode=`grep "^volumemode" config.file | awk -F "=" '{print $2}'`
+unit=$(get_config unit)
+volume_mode=$(get_config volumemode)
 
 if [[ ${unit} == "vm" ]]; then
 	echo "directory=/mnt/" >> ${file}
@@ -71,8 +78,8 @@ iter=$(($iter+1))
 #
 #--------------------------------------------------------
 
-server=`grep "^server" config.file | awk -F "=" '{print $2}'`
-sample=`grep "^sample" config.file | awk -F "=" '{print $2}'`
+server=$(get_config server)
+sample=$(get_config sample)
 num_of_wl=${#wl_range[@]}
 num_of_bs=${#bs_range[@]}
 #export num_of_wl=${num_of_wl}
