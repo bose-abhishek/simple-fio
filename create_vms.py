@@ -1,70 +1,96 @@
-# pip install kubernetes PyYAML Jinja2
+#!/usr/bin/env python3
+"""Create KubeVirt VirtualMachines for the fio test (dependencies in requirements.txt)."""
+import sys
+
 import jinja2
 import yaml
-import json
-import sys
 from kubernetes import client, config
+from kubernetes.client.rest import ApiException
+from kubernetes.config.config_exception import ConfigException
 
-# cp /root/mno/kubeconfig ~/.kube/
-config.load_kube_config()
+NAMESPACE = "simple-fio"
+TEMPLATE_FILE = "fedora.yaml.j2"
+CONFIG_FILE = "config.file"
 
-num = int(sys.argv[1])
-#num = "%03d" % numVM
 
-def get_sc(file_path):
-    with open(file_path, 'r') as file:
-        for line in file:
-            if line.startswith(f"storageclass="):
-                return line.strip().split('=', 1)[1]
-    return none
-def get_am(file_path):
-    with open(file_path, 'r') as file:
-        for line in file:
-            if line.startswith(f"accessmode="):
-                return line.strip().split('=', 1)[1]
-    return none
-def get_vm(file_path):
-    with open(file_path, 'r') as file:
-        for line in file:
-            if line.startswith(f"volumemode="):
-                return line.strip().split('=', 1)[1]
-    return none
+def get_config(key, file_path=CONFIG_FILE):
+    """Return the value of an uncommented 'key=value' entry, or None if absent."""
+    try:
+        with open(file_path) as fh:
+            for raw in fh:
+                line = raw.strip()
+                if line.startswith(f"{key}="):
+                    return line.split("=", 1)[1].strip()
+    except OSError as exc:
+        sys.exit(f"ERROR: could not read {file_path}: {exc}")
+    return None
 
-sc_name = get_sc("config.file")
-acc_mode = get_am("config.file")
-vol_mode = get_vm("config.file")
 
-for vm in range(num):
-    
-    vm = "%03d" % vm
-    data = {
-        "vm_name": "fedora"+str(vm),
-        "dv_name": "dv-fedora"+str(vm),
-        "sc_name": sc_name,
-        "access_mode": acc_mode,
-        "volume_mode": vol_mode
-    }
+def parse_count(argv):
+    """Validate and return the VM count from the command line."""
+    if len(argv) != 2:
+        sys.exit(f"Usage: {argv[0]} <number_of_vms>")
+    try:
+        count = int(argv[1])
+    except ValueError:
+        sys.exit(f"ERROR: number_of_vms must be an integer, got '{argv[1]}'")
+    if count < 1:
+        sys.exit("ERROR: number_of_vms must be >= 1")
+    return count
 
-    with open('fedora.yaml.j2', 'r') as template_file:
-    #with open('multiIO-fedora.yaml.j2', 'r') as template_file:
-        template = template_file.read()
 
-    jinja_env = jinja2.Environment(loader=jinja2.BaseLoader())
-    rendered_template = jinja_env.from_string(template).render(data)
-    vm_custom_resource = yaml.safe_load(rendered_template)
-    api_extension = client.CustomObjectsApi()
-    group = "kubevirt.io"
-    version = "v1"
-    namespace = "simple-fio"
-    plural = "virtualmachines"
-    api_extension.create_namespaced_custom_object(
-        group=group,
-        version=version,
-        namespace=namespace,
-        plural=plural,
-        body=vm_custom_resource
-    )
+def main():
+    num = parse_count(sys.argv)
 
+    # cp /root/mno/kubeconfig ~/.kube/
+    try:
+        config.load_kube_config()
+    except (ConfigException, FileNotFoundError) as exc:
+        sys.exit(f"ERROR: could not load kubeconfig: {exc}")
+
+    sc_name = get_config("storageclass")
+    if not sc_name:
+        sys.exit(f"ERROR: 'storageclass' is not set in {CONFIG_FILE}")
+    access_mode = get_config("accessmode") or "ReadWriteOnce"
+    volume_mode = get_config("volumemode") or "Block"
+
+    try:
+        with open(TEMPLATE_FILE) as fh:
+            template = jinja2.Template(fh.read())
+    except OSError as exc:
+        sys.exit(f"ERROR: could not read {TEMPLATE_FILE}: {exc}")
+
+    api = client.CustomObjectsApi()
+
+    for i in range(num):
+        suffix = "%03d" % i
+        vm_name = f"fedora{suffix}"
+        data = {
+            "vm_name": vm_name,
+            "dv_name": f"dv-fedora{suffix}",
+            "sc_name": sc_name,
+            "access_mode": access_mode,
+            "volume_mode": volume_mode,
+        }
+        body = yaml.safe_load(template.render(data))
+        try:
+            api.create_namespaced_custom_object(
+                group="kubevirt.io",
+                version="v1",
+                namespace=NAMESPACE,
+                plural="virtualmachines",
+                body=body,
+            )
+            print(f"Created VirtualMachine {vm_name}")
+        except ApiException as exc:
+            if exc.status == 409:
+                print(f"VirtualMachine {vm_name} already exists, skipping")
+            else:
+                sys.exit(f"ERROR creating VirtualMachine {vm_name}: {exc}")
+
+
+if __name__ == "__main__":
+    main()
 
 
 # for vmi in $(oc get vmi -oname -n simple-fio); do oc -n simple-fio delete $vmi; done
