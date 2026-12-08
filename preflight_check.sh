@@ -1,6 +1,9 @@
 #==========================================================
 # Creating and setting up the namespace
 # ---------------------------------------------------------
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 namespace="simple-fio"
 if oc get project "${namespace}" >/dev/null 2>&1
 then
@@ -10,7 +13,7 @@ else
         oc create namespace ${namespace}
         oc project ${namespace} > /dev/null 2>&1
 fi
-unit=`grep "^unit" config.file | awk -F "=" '{print $2}'`
+unit=$(get_config unit)
 if [ "$unit" == "vm" ]; then
         echo "Checking required python packages for the VM path..."
 
@@ -72,7 +75,7 @@ fi
 #----------------------------
 if ! oc get pvc fio-data-pvc >/dev/null 2>&1;
 then
-	storage_class=$(grep "^storageclass" config.file | awk -F "=" '{print $2}')
+	storage_class=$(get_config storageclass)
         export storage_class=${storage_class}
         envsubst < fio-data-pvc.yaml | oc create -f -
         #oc create -f fio-data-pvc.yaml

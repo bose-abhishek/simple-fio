@@ -5,9 +5,9 @@ metadata:
   namespace: simple-fio
 spec:
   storageClassName: ${sc}
-  volumeMode: Filesystem
+  volumeMode: ${volume_mode}
   accessModes:
-    - ReadWriteMany
+    - ${access_mode}
   resources:
     requests:
       storage: ${storage}Gi

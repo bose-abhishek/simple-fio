@@ -36,9 +36,13 @@ There are three sections in the config.file:
   
 3. FIO parameters: These parameters are used exactly as defined in the [FIO documentation](https://fio.readthedocs.io/en/latest/fio_doc.html)
    - [direct](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-direct): If value is true, use non-buffered I/O. This is usually O_DIRECT.
-   - [rw](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-readwrite): Type of I/O pattern. Multiple workloads can be specified at a time. Workloads will run sequentially as mentioned in the config file.
-     * rw=read | write | randread | randwrite | randrw
-   - [bs](https://fio.readthedocs.io/en/latest/fio_doc.html#block-size): The block size in bytes used for I/O units. Unlike fio, here multiple block sizes can be mentioned with space separated.
+   - [rw](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-readwrite): Type of I/O pattern. Multiple workloads can be specified at a time (separated by spaces). Workloads will run sequentially as mentioned in the config file.
+     * rw=read | write | randread | randwrite | randrw | rw,readwrite
+     * rw=randread randwrite
+     * **Mixed workload:** when `rw=randrw` or `rw=rw,readwrite` is used, `rwmixread` is mandatory. Setup will fail with an error if it is not set.
+   - [rwmixread](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-rwmixread): Percentage of a mixed workload that should be reads. Required when `rw=randrw` or `rw=rw,readwrite`.
+     * rwmixread=70
+   - [bs](https://fio.readthedocs.io/en/latest/fio_doc.html#block-size): The block size in bytes used for I/O units. Unlike fio, here multiple block sizes can be mentioned separated by spaces.
      * bs=8k 16k
    - [numjobs](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-numjobs): Create the specified number of clones of this job. Each clone of job is spawned as an independent thread or process.
    - [time_based](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-time-based): If set, fio will run for the duration of the runtime specified even if the file(s) are completely read or written. 

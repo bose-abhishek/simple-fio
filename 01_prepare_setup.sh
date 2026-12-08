@@ -5,14 +5,18 @@ set -euo pipefail
 command -v oc >/dev/null 2>&1 || { echo "ERROR: oc command not found" >&2; exit 1; }
 [[ -f "config.file" ]] || { echo "ERROR: config.file not found" >&2; exit 1; }
 
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 /bin/bash create_job_file.sh
 namespace="simple-fio"
-server=$(grep "^server" config.file | awk -F "=" '{print $2}')
-storage=$(grep "^storage(Gi)" config.file | awk -F "=" '{print $2}')
-storage_class=$(grep "^storageclass" config.file | awk -F "=" '{print $2}')
-volume_mode=$(grep "^volumemode" config.file | awk -F "=" '{print $2}')
-platform=$(grep "^platform" config.file | awk -F "=" '{print $2}')
-unit=$(grep "^unit" config.file | awk -F "=" '{print $2}')
+server=$(get_config server)
+storage=$(get_config "storage(Gi)")
+storage_class=$(get_config storageclass)
+volume_mode=$(get_config volumemode)
+access_mode=$(get_config accessmode)
+platform=$(get_config platform)
+unit=$(get_config unit)
 
 #export sample=${sample}
 export storage=${storage}
@@ -50,18 +54,15 @@ setup () {
 		for ((i=0;i<$server;i++));
 		do
 		export srv=${i}
+		sc=${storage_class}
+		export sc=${sc}
+		export volume_mode
+		export access_mode
+		envsubst < pvc.yaml | oc create -f -
+		sleep 20
 		if [[ ${volume_mode} =~ "Block" ]]; then
-			sc=${storage_class}
-			export sc=${sc}
-			envsubst < blk-pvc.yaml | oc create -f -
-			sleep 20
 			envsubst < blk-server.yaml | oc create -f -
-
 		elif [[ ${volume_mode} =~ "Filesystem" ]]; then
-			sc=${storage_class}
-			export sc=${sc}
-			envsubst < fs-pvc.yaml | oc create -f -
-			sleep 20
 			envsubst < fs-server.yaml | oc create -f -
 		fi
 
@@ -76,7 +77,7 @@ setup () {
 	oc create configmap fio-server-ip --from-file=${server_ip}
 	sleep 10
 
-	prefill=`grep "^prefill" config.file | awk -F "=" '{print $2}'`
+	prefill=$(get_config prefill)
 
 	if [[ $prefill == "true" ]]; then
 		oc create configmap fio-prefill-job --from-file=${pfile}
@@ -90,7 +91,7 @@ create_vms () {
 #oc create ns migration-vms > /dev/null
 #oc project migration-vms 2> /dev/null
 
-numOfVms=`grep "^server" config.file | awk -F "=" '{print $2}'`
+numOfVms=$(get_config server)
 
 # Create VMs (mention number of VMs)
 python3 create_vms.py ${numOfVms}

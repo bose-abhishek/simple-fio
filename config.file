@@ -19,7 +19,7 @@ platform=bm
 unit=vm
 # ----------------------
 #
-server=2
+server=1
 sample=1
 #
 # Prefill options: true|false (not applicable for filesystem based storage)

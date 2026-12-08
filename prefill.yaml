@@ -19,6 +19,7 @@ spec:
   containers:
     - image: quay.io/abose/fio:latest
       securityContext:
+        runAsNonRoot: true
         allowPrivilegeEscalation: false
         seccompProfile:
           type: RuntimeDefault

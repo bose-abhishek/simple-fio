@@ -1,8 +1,11 @@
 #!/bin/bash
 
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 file=output.log
 namespace=simple-fio
-platform=`grep "^platform" config.file | awk -F "=" '{print $2}'`
+platform=$(get_config platform)
 
 extract_data () {
 	oc -n ${namespace} logs -f fio-client > $file
@@ -12,7 +15,7 @@ extract_data () {
 	for rf in start_time end_time workload server bs job_detail iops clat consumer; do : > "$rf"; done
 
 	iter=1
-	rw=`grep "^rw" config.file | head -n1 | awk -F "=" '{print $2}'`
+	rw=$(get_config rw | head -n1)
 	sample=`grep Sample $file | awk -F "Sample=" '{print $2}' | awk -F ";" '{print $1}' | sort -n | uniq | tail -n1`
 	#echo $sample
 	if [[ ${rw} == "randrw" ]]; then iter=2; fi

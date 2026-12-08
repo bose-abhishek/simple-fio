@@ -3,6 +3,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: fio-storage
+  namespace: simple-fio
   labels:
      app: fio-storage
 spec:
