@@ -15,8 +15,13 @@ platform=bm
 # If hcp option is selected, make sure that hcp_consumers.lst is properly 
 # populated with cluster kubeconfig contexts
 #
-# unit option: pod | vm 
+# unit option: pod | vm
 unit=vm
+# vm_name_prefix: prefix for VM names when unit=vm (names become <prefix>000, <prefix>001, ...).
+# Use a lowercase DNS-1123 name (letters/digits/'-', starting with a letter) that matches your
+# image, e.g. 'rhel' or 'windows'. Re-running the setup adds more VMs, continuing the numbering
+# per-prefix. Defaults to 'vm' if unset.
+vm_name_prefix=vm
 # ----------------------
 #
 server=1

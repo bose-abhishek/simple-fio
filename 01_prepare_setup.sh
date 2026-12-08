@@ -95,7 +95,7 @@ numOfVms=$(get_config server)
 
 # Create VMs (mention number of VMs)
 python3 create_vms.py ${numOfVms}
-python3 create_svcs.py ${numOfVms}
+python3 create_svcs.py
 echo "$(date): All VM creation started"
 sleep 30
 while true;
