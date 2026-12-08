@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create KubeVirt VirtualMachines for the fio test (dependencies in requirements.txt)."""
+import re
 import sys
 
 import jinja2
@@ -11,6 +12,9 @@ from kubernetes.config.config_exception import ConfigException
 NAMESPACE = "simple-fio"
 TEMPLATE_FILE = "fedora.yaml.j2"
 CONFIG_FILE = "config.file"
+DEFAULT_PREFIX = "vm"
+# RFC 1123 label: lowercase alphanumeric and '-', must start/end alphanumeric.
+PREFIX_RE = re.compile(r"^[a-z]([-a-z0-9]*[a-z0-9])?$")
 
 
 def get_config(key, file_path=CONFIG_FILE):
@@ -39,6 +43,43 @@ def parse_count(argv):
     return count
 
 
+def resolve_prefix():
+    """Return the configured VM-name prefix, validated as an RFC 1123 label."""
+    prefix = (get_config("vm_name_prefix") or DEFAULT_PREFIX).strip().lower()
+    if not PREFIX_RE.match(prefix):
+        sys.exit(
+            f"ERROR: vm_name_prefix '{prefix}' is not a valid name. Use lowercase "
+            "letters, digits and '-', starting with a letter (e.g. 'vm', 'rhel')."
+        )
+    return prefix
+
+
+def next_start_index(api, prefix):
+    """Return the next free serial index for VMs with this prefix (resumable serial).
+
+    Numbering is per-prefix: only existing VMs named '<prefix><digits>' are counted,
+    so switching prefixes starts a fresh sequence from 000.
+    """
+    pattern = re.compile(rf"^{re.escape(prefix)}(\d+)$")
+    try:
+        existing = api.list_namespaced_custom_object(
+            group="kubevirt.io",
+            version="v1",
+            namespace=NAMESPACE,
+            plural="virtualmachines",
+        )
+    except ApiException as exc:
+        sys.exit(f"ERROR listing existing VirtualMachines: {exc}")
+
+    indices = []
+    for item in existing.get("items", []):
+        name = item.get("metadata", {}).get("name", "")
+        match = pattern.match(name)
+        if match:
+            indices.append(int(match.group(1)))
+    return max(indices) + 1 if indices else 0
+
+
 def main():
     num = parse_count(sys.argv)
 
@@ -53,6 +94,7 @@ def main():
         sys.exit(f"ERROR: 'storageclass' is not set in {CONFIG_FILE}")
     access_mode = get_config("accessmode") or "ReadWriteOnce"
     volume_mode = get_config("volumemode") or "Block"
+    prefix = resolve_prefix()
 
     try:
         with open(TEMPLATE_FILE) as fh:
@@ -62,12 +104,13 @@ def main():
 
     api = client.CustomObjectsApi()
 
-    for i in range(num):
+    start = next_start_index(api, prefix)
+    for i in range(start, start + num):
         suffix = "%03d" % i
-        vm_name = f"fedora{suffix}"
+        vm_name = f"{prefix}{suffix}"
         data = {
             "vm_name": vm_name,
-            "dv_name": f"dv-fedora{suffix}",
+            "dv_name": f"dv-{prefix}{suffix}",
             "sc_name": sc_name,
             "access_mode": access_mode,
             "volume_mode": volume_mode,

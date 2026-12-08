@@ -12,22 +12,30 @@ NAMESPACE = "simple-fio"
 TEMPLATE_FILE = "vm-svc.yaml.j2"
 
 
-def parse_count(argv):
-    """Validate and return the VM count from the command line."""
-    if len(argv) != 2:
-        sys.exit(f"Usage: {argv[0]} <number_of_vms>")
+def list_vm_names(api):
+    """Return the names of all VirtualMachines in the namespace.
+
+    The VM set is the single source of truth: Services are created to match whatever
+    create_vms.py produced, so the two scripts stay consistent regardless of the
+    naming prefix or resumable-serial indexing.
+    """
     try:
-        count = int(argv[1])
-    except ValueError:
-        sys.exit(f"ERROR: number_of_vms must be an integer, got '{argv[1]}'")
-    if count < 1:
-        sys.exit("ERROR: number_of_vms must be >= 1")
-    return count
+        vms = api.list_namespaced_custom_object(
+            group="kubevirt.io",
+            version="v1",
+            namespace=NAMESPACE,
+            plural="virtualmachines",
+        )
+    except ApiException as exc:
+        sys.exit(f"ERROR listing VirtualMachines: {exc}")
+    return [
+        item["metadata"]["name"]
+        for item in vms.get("items", [])
+        if item.get("metadata", {}).get("name")
+    ]
 
 
 def main():
-    num = parse_count(sys.argv)
-
     # cp /root/mno/kubeconfig ~/.kube/
     try:
         config.load_kube_config()
@@ -41,10 +49,14 @@ def main():
         sys.exit(f"ERROR: could not read {TEMPLATE_FILE}: {exc}")
 
     v1 = client.CoreV1Api()
+    api = client.CustomObjectsApi()
 
-    for i in range(num):
-        suffix = "%03d" % i
-        vm_name = f"fedora{suffix}"
+    vm_names = list_vm_names(api)
+    if not vm_names:
+        print(f"No VirtualMachines found in namespace '{NAMESPACE}', nothing to do")
+        return
+
+    for vm_name in vm_names:
         body = yaml.safe_load(template.render({"vm_name": vm_name}))
         try:
             v1.create_namespaced_service(body=body, namespace=NAMESPACE)

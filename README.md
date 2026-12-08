@@ -33,6 +33,9 @@ There are three sections in the config.file:
    - prefill: To perform prefill or not for RBD volumes
      * options: true | false
    - storage(Gi): size of each PVC (should be larger than 'numjob x fio volume/file size')
+   - vm_name_prefix: (only when `unit=vm`) prefix for the created VM names, so names are not tied to a specific image. VMs are named `<prefix>000`, `<prefix>001`, … and DataVolumes `dv-<prefix>000`, … Set it to match whatever image `fedora.yaml.j2` uses (e.g. `rhel`, `windows`). Defaults to `vm`.
+     * Must be a lowercase DNS-1123 name: letters, digits and `-`, starting with a letter (e.g. `rhel`, `vm-test`). Invalid values fail fast with an error.
+     * **Resumable:** re-running `01_prepare_setup.sh` (or raising `server`) *adds* more VMs, continuing the numbering from the highest existing VM **for that prefix** — e.g. with `rhel000`–`rhel049` already present, adding more yields `rhel050`, `rhel051`, … Changing the prefix starts a fresh sequence from `000`.
   
 3. FIO parameters: These parameters are used exactly as defined in the [FIO documentation](https://fio.readthedocs.io/en/latest/fio_doc.html)
    - [direct](https://fio.readthedocs.io/en/latest/fio_doc.html#cmdoption-arg-direct): If value is true, use non-buffered I/O. This is usually O_DIRECT.
