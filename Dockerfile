@@ -1,10 +1,18 @@
-FROM fedora
+FROM fedora:43
 
-MAINTAINER Abhishek Bose version: 0.2
+LABEL maintainer="Abhishek Bose" \
+      version="0.3"
 
-RUN dnf install -y fio python3 python3-pip
-ENV path=$path;/usr/bin
+RUN dnf install -y fio python3 python3-pip \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf
 
-COPY split_fio_logs.sh .
+# The client pod invokes: sh /split_fio_logs.sh <summary.json>
+COPY split_fio_logs.sh /split_fio_logs.sh
+RUN chmod 0755 /split_fio_logs.sh
 
-CMD /usr/bin/date;
+# Default to a non-root user. OpenShift assigns an arbitrary UID at runtime;
+# this keeps the image non-root on plain Kubernetes as well.
+USER 1001
+
+CMD ["fio", "--version"]

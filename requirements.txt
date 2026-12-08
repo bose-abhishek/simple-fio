@@ -1,3 +1,5 @@
-jinja2
-kubernetes
-PyYAML
+# Pinned to compatible major versions for reproducibility while allowing
+# bugfix/patch updates. Imported as: Jinja2->jinja2, PyYAML->yaml, kubernetes.
+Jinja2>=3.1,<4
+kubernetes>=28,<34
+PyYAML>=6,<7
