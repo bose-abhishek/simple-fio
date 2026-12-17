@@ -1,0 +1,19 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+  name: ${vm_name_prefix}-master-dv
+  namespace: ${namespace}
+spec:
+  storage:
+    accessModes:
+      - ${access_mode}
+    resources:
+      requests:
+        storage: "${master_dv_size}"
+    volumeMode: ${volume_mode}
+    storageClassName: ${sc}
+  source:
+    http:
+      url: ${image_url}

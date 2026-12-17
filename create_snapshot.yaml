@@ -1,0 +1,9 @@
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: ${vm_name_prefix}-master-dv-snapshot
+  namespace: ${namespace}
+spec:
+  volumeSnapshotClassName: ${snapshot_class}
+  source:
+    persistentVolumeClaimName: ${vm_name_prefix}-master-dv

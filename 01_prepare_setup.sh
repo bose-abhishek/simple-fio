@@ -93,8 +93,48 @@ create_vms () {
 
 numOfVms=$(get_config server)
 
-# Create VMs (mention number of VMs)
-python3 create_vms.py ${numOfVms}
+# Values used to render create_dv.yaml / create_snapshot.yaml via envsubst.
+export namespace
+export sc=${storage_class}
+export volume_mode=${volume_mode}
+export access_mode=${access_mode}
+export master_dv_size=$(get_config master_dv_size)
+export image_url=$(get_config image_url)
+export vm_name_prefix=$(get_config vm_name_prefix)
+vm_name_prefix=${vm_name_prefix:-vm}
+
+dv_name="${vm_name_prefix}-master-dv"
+snap_name="${vm_name_prefix}-master-dv-snapshot"
+
+# Only snapshot a PVC whose StorageClass provisioner has a matching
+# VolumeSnapshotClass driver. If one exists, clone every VM from the snapshot
+# (fast); otherwise fall back to creating each VM directly from the image URL.
+snapshot_class=$(resolve_snapshot_class "$sc" || true)
+
+if [ -n "$snapshot_class" ]; then
+	export snapshot_class
+	echo "$(date): Using snapshot-clone mode (storageclass '$sc' -> volumesnapshotclass '$snapshot_class')"
+
+	# Create master DataVolume and its snapshot, which form the base of VM disks.
+	if [ -z "$(oc -n "${namespace}" get dv "$dv_name" -oname 2> /dev/null)" ]; then
+		envsubst < create_dv.yaml | oc -n "${namespace}" apply -f -
+	fi
+	oc -n "${namespace}" wait --for=condition=Ready "dv/${dv_name}" --timeout=10m; sleep 10
+
+	if ! oc -n "${namespace}" get volumesnapshot "$snap_name" -oname &> /dev/null; then
+		envsubst < create_snapshot.yaml | oc -n "${namespace}" apply -f -
+	fi
+	oc -n "${namespace}" wait --for=jsonpath='{.status.readyToUse}'=true --timeout=10m "volumesnapshot/${snap_name}"; sleep 10
+
+	snapshot_arg="$snap_name"
+else
+	provisioner=$(oc get storageclass "$sc" -o jsonpath='{.provisioner}' 2>/dev/null)
+	echo "$(date): WARNING: no VolumeSnapshotClass matches storageclass '$sc' (provisioner '${provisioner:-unknown}'); falling back to creating VMs directly from ${image_url}" >&2
+	snapshot_arg=""
+fi
+
+# Create VMs (mention number of VMs). An empty snapshot arg selects HTTP mode.
+python3 create_vms.py "${numOfVms}" "${snapshot_arg}"
 python3 create_svcs.py
 echo "$(date): All VM creation started"
 sleep 30

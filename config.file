@@ -8,6 +8,11 @@ volumemode=Block
 ## accessmode: ReadWriteOnce | ReadWriteMany (applicable only for VMs)
 accessmode=ReadWriteMany
 #
+## Base image URL used for the master DataVolume and (fallback) direct VM creation
+image_url=http://dl.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2
+## Size of the master DataVolume that seeds the snapshot (must be <= VM disk size)
+master_dv_size=20Gi
+#
 # FIO Execution Parameters
 #-------------------------
 # platform options: bm|hcp (bm: baremetal, hcp: Hosted Control Planes)
