@@ -9,7 +9,7 @@ from kubernetes import client, config
 from kubernetes.client.rest import ApiException
 from kubernetes.config.config_exception import ConfigException
 
-NAMESPACE = "simple-fio"
+NAMESPACE = "simple-fio"  # default; overridden from config.file at runtime
 TEMPLATE_FILE = "fedora.yaml.j2"
 CONFIG_FILE = "config.file"
 DEFAULT_PREFIX = "vm"
@@ -86,7 +86,10 @@ def next_start_index(api, prefix):
 
 
 def main():
+    global NAMESPACE
     num, snapshot_name = parse_args(sys.argv)
+
+    NAMESPACE = get_config("namespace") or NAMESPACE
 
     # cp /root/mno/kubeconfig ~/.kube/
     try:

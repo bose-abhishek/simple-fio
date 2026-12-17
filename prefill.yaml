@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: fio-prefill
-  namespace: simple-fio
+  namespace: ${namespace}
   labels:
     app: fio-prefill
 spec:

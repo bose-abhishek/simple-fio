@@ -4,7 +4,8 @@
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-namespace="simple-fio"
+namespace="$(get_config namespace)"
+export namespace
 if oc get project "${namespace}" >/dev/null 2>&1
 then
         oc project ${namespace} > /dev/null 2>&1
@@ -82,7 +83,7 @@ then
 fi
 if ! oc get pod fio-storage >/dev/null 2>&1;
         then
-        oc apply -f fio-storage.yaml
+        envsubst '${namespace}' < fio-storage.yaml | oc apply -f -
 fi
 #=================================================================================
 # fio-storage anchors the shared RWO fio-data-pvc on its node; wait for it to be
@@ -91,5 +92,5 @@ fi
 oc wait pod/fio-storage --for=condition=Ready --timeout=5m
 if ! oc get pod fio-visualizer >/dev/null 2>&1;
         then
-        oc apply -f fio-visualizer.yaml
+        envsubst '${namespace}' < fio-visualizer.yaml | oc apply -f -
 fi

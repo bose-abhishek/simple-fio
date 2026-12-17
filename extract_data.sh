@@ -4,7 +4,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 file=output.log
-namespace=simple-fio
+namespace=$(get_config namespace)
 platform=$(get_config platform)
 
 extract_data () {

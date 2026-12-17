@@ -3,7 +3,8 @@
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-namespace=simple-fio
+namespace=$(get_config namespace)
+export namespace
 platform=$(get_config platform)
 unit=$(get_config unit)
 
@@ -42,9 +43,9 @@ delete_setup () {
 }
 
 nuke_project () {
-	oc delete -f fio-storage.yaml
+	envsubst '${namespace}' < fio-storage.yaml | oc delete -f -
 	oc project default > /dev/null 2>&1
-	oc delete ns simple-fio
+	oc delete ns "${namespace}"
 }
 
 delete_test_main () {
@@ -62,9 +63,9 @@ fi
 delete_setup_main () {
 delete_test_main
 if [ $unit == "vm" ]; then
-	for vmi in $(oc get vmi -oname -n simple-fio); do oc -n simple-fio delete $vmi; done
-	for vm in $(oc get vm -oname -n simple-fio); do oc -n simple-fio delete $vm; done
-	for svc in $(oc get svc -oname -l app=simple-fio -n simple-fio); do oc -n simple-fio delete $svc; done
+	for vmi in $(oc get vmi -oname -n "${namespace}"); do oc -n "${namespace}" delete $vmi; done
+	for vm in $(oc get vm -oname -n "${namespace}"); do oc -n "${namespace}" delete $vm; done
+	for svc in $(oc get svc -oname -l app=simple-fio -n "${namespace}"); do oc -n "${namespace}" delete $svc; done
 fi
 
 if [ $platform == "bm" ]; then

@@ -8,8 +8,22 @@ from kubernetes import client, config
 from kubernetes.client.rest import ApiException
 from kubernetes.config.config_exception import ConfigException
 
-NAMESPACE = "simple-fio"
+NAMESPACE = "simple-fio"  # default; overridden from config.file at runtime
 TEMPLATE_FILE = "vm-svc.yaml.j2"
+CONFIG_FILE = "config.file"
+
+
+def get_config(key, file_path=CONFIG_FILE):
+    """Return the value of an uncommented 'key=value' entry, or None if absent."""
+    try:
+        with open(file_path) as fh:
+            for raw in fh:
+                line = raw.strip()
+                if line.startswith(f"{key}="):
+                    return line.split("=", 1)[1].strip()
+    except OSError as exc:
+        sys.exit(f"ERROR: could not read {file_path}: {exc}")
+    return None
 
 
 def list_vm_names(api):
@@ -36,6 +50,9 @@ def list_vm_names(api):
 
 
 def main():
+    global NAMESPACE
+    NAMESPACE = get_config("namespace") or NAMESPACE
+
     # cp /root/mno/kubeconfig ~/.kube/
     try:
         config.load_kube_config()
@@ -57,7 +74,9 @@ def main():
         return
 
     for vm_name in vm_names:
-        body = yaml.safe_load(template.render({"vm_name": vm_name}))
+        body = yaml.safe_load(
+            template.render({"vm_name": vm_name, "namespace": NAMESPACE})
+        )
         try:
             v1.create_namespaced_service(body=body, namespace=NAMESPACE)
             print(f"Created Service for {vm_name}")
