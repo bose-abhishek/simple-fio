@@ -30,17 +30,22 @@ def get_config(key, file_path=CONFIG_FILE):
     return None
 
 
-def parse_count(argv):
-    """Validate and return the VM count from the command line."""
-    if len(argv) != 2:
-        sys.exit(f"Usage: {argv[0]} <number_of_vms>")
+def parse_args(argv):
+    """Validate and return (vm_count, snapshot_name) from the command line.
+
+    The snapshot name is optional: when given (and non-empty), each VM's disk is
+    cloned from that VolumeSnapshot; otherwise VMs are created from the image URL.
+    """
+    if len(argv) not in (2, 3):
+        sys.exit(f"Usage: {argv[0]} <number_of_vms> [snapshot_name]")
     try:
         count = int(argv[1])
     except ValueError:
         sys.exit(f"ERROR: number_of_vms must be an integer, got '{argv[1]}'")
     if count < 1:
         sys.exit("ERROR: number_of_vms must be >= 1")
-    return count
+    snapshot_name = argv[2].strip() if len(argv) == 3 else ""
+    return count, snapshot_name
 
 
 def resolve_prefix():
@@ -81,7 +86,7 @@ def next_start_index(api, prefix):
 
 
 def main():
-    num = parse_count(sys.argv)
+    num, snapshot_name = parse_args(sys.argv)
 
     # cp /root/mno/kubeconfig ~/.kube/
     try:
@@ -95,6 +100,14 @@ def main():
     access_mode = get_config("accessmode") or "ReadWriteOnce"
     volume_mode = get_config("volumemode") or "Block"
     prefix = resolve_prefix()
+
+    # HTTP fallback source: required only when not cloning from a snapshot.
+    image_url = get_config("image_url")
+    if not snapshot_name and not image_url:
+        sys.exit(
+            f"ERROR: no snapshot name given and 'image_url' is not set in "
+            f"{CONFIG_FILE}; cannot determine a VM disk source"
+        )
 
     try:
         with open(TEMPLATE_FILE) as fh:
@@ -114,6 +127,9 @@ def main():
             "sc_name": sc_name,
             "access_mode": access_mode,
             "volume_mode": volume_mode,
+            "namespace": NAMESPACE,
+            "snapshot_name": snapshot_name,
+            "image_url": image_url,
         }
         body = yaml.safe_load(template.render(data))
         try:

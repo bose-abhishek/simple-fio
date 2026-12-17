@@ -45,3 +45,25 @@ require_rwmixread_for_mixed_workload() {
     esac
     return 0
 }
+
+# resolve_snapshot_class <storageclass>
+# Print the name of a VolumeSnapshotClass whose CSI driver matches the provisioner
+# of the given StorageClass, so a snapshot of a PVC on that StorageClass can
+# actually be taken. For example, a StorageClass provisioned by "topolvm.io" needs
+# a VolumeSnapshotClass with driver "topolvm.io".
+#   - Prints the first matching VolumeSnapshotClass name to stdout and returns 0.
+#   - Prints nothing and returns 1 when the StorageClass is missing, its
+#     provisioner cannot be read, or no VolumeSnapshotClass driver matches.
+resolve_snapshot_class() {
+    local sc="$1"
+    local provisioner
+    provisioner=$(oc get storageclass "$sc" -o jsonpath='{.provisioner}' 2>/dev/null)
+    [ -n "$provisioner" ] || return 1
+
+    local match
+    match=$(oc get volumesnapshotclasses \
+        -o jsonpath="{range .items[?(@.driver=='${provisioner}')]}{.metadata.name}{'\n'}{end}" \
+        2>/dev/null | head -n1)
+    [ -n "$match" ] || return 1
+    printf '%s\n' "$match"
+}
