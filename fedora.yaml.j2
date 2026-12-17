@@ -8,7 +8,7 @@ metadata:
     kubevirt.io/domain: {{vm_name}}
     network.kubevirt.io/headlessService: headless
   name: {{vm_name}}
-  namespace: simple-fio
+  namespace: {{namespace}}
 spec:
   dataVolumeTemplates:
   - apiVersion: cdi.kubevirt.io/v1beta1

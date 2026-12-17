@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: fio-server${srv}
-  namespace: simple-fio
+  namespace: ${namespace}
   labels:
     app: fio-server
 spec:

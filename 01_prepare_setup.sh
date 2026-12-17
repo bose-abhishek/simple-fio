@@ -9,7 +9,8 @@ command -v oc >/dev/null 2>&1 || { echo "ERROR: oc command not found" >&2; exit 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 /bin/bash create_job_file.sh
-namespace="simple-fio"
+namespace=$(get_config namespace)
+export namespace
 server=$(get_config server)
 storage=$(get_config "storage(Gi)")
 storage_class=$(get_config storageclass)
@@ -82,7 +83,7 @@ setup () {
 	if [[ $prefill == "true" ]]; then
 		oc create configmap fio-prefill-job --from-file=${pfile}
 		oc create configmap fio-prefill-info --from-file=${job_info}
-		oc create -f prefill.yaml
+		envsubst '${namespace}' < prefill.yaml | oc create -f -
 	#	oc wait pod --for=condition=Ready -l app=fio-prefill --timeout=1h > /dev/null
 	fi
 }
@@ -94,7 +95,7 @@ create_vms () {
 numOfVms=$(get_config server)
 
 # Values used to render create_dv.yaml / create_snapshot.yaml via envsubst.
-export namespace
+# (namespace is already exported at the top of the script.)
 export sc=${storage_class}
 export volume_mode=${volume_mode}
 export access_mode=${access_mode}

@@ -15,6 +15,8 @@ echo "Creating FIO job file..."
 job_info="job_info.txt"
 #at_time=$(date +%H:%M -d '5 mins')
 platform=$(get_config platform)
+namespace=$(get_config namespace)
+export namespace
 
 prepare_test () {
 	echo "Preparing test environment"
@@ -74,11 +76,11 @@ else
 	exit 1
 fi
 if [ $platform == "bm" ]; then
-	oc create -f client.yaml
+	envsubst '${namespace}' < client.yaml | oc create -f -
 elif [ $platform == "hcp" ]; then
 	for consumer in $(cat hcp_consumers.lst)
 	do
-		oc create -f client.yaml --context ${consumer}
+		envsubst '${namespace}' < client.yaml | oc create -f - --context ${consumer}
 	done
 fi
 

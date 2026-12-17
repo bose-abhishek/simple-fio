@@ -27,6 +27,8 @@ unit=vm
 # image, e.g. 'rhel' or 'windows'. Re-running the setup adds more VMs, continuing the numbering
 # per-prefix. Defaults to 'vm' if unset.
 vm_name_prefix=vm
+# namespace
+namespace=simple-fio
 # ----------------------
 #
 server=1
